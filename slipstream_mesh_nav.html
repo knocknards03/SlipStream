@@ -1,0 +1,427 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@700;900&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0a;
+    --bg2: #111111;
+    --bg3: #1a1a1a;
+    --border: #2a2a2a;
+    --green: #39ff14;
+    --green2: #2dd10f;
+    --orange: #ff6b00;
+    --red: #ff2020;
+    --yellow: #ffcc00;
+    --text: #e8e8e8;
+    --muted: #666;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+  body { background: var(--bg); display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 16px; font-family: var(--sans); }
+
+  .phone-frame {
+    width: 390px;
+    min-height: 780px;
+    background: var(--bg);
+    border-radius: 44px;
+    border: 2px solid #2a2a2a;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 0 0 6px #0f0f0f, 0 0 0 8px #222;
+  }
+
+  /* HAZARD OVERLAY */
+  .hazard-overlay {
+    position: absolute; inset: 0; z-index: 100;
+    background: #ff1a00;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.1s;
+  }
+  .hazard-overlay.active { opacity: 1; pointer-events: all; }
+  .hazard-title {
+    font-family: var(--sans); font-size: 28px; font-weight: 900;
+    color: #fff; letter-spacing: 2px; text-align: center;
+    line-height: 1.2; padding: 0 24px;
+  }
+  .hazard-sub { font-family: var(--mono); font-size: 13px; color: rgba(255,255,255,0.8); margin-top: 10px; letter-spacing: 1px; }
+  .hazard-icon { font-size: 52px; margin-bottom: 16px; }
+
+  /* STATUS BAR */
+  .status-bar {
+    padding: 14px 20px 10px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+  }
+  .status-left { display: flex; align-items: center; gap: 8px; }
+  .mesh-icon { display: flex; gap: 2px; align-items: flex-end; }
+  .mesh-bar { width: 3px; background: var(--green); border-radius: 1px; }
+  .mesh-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .mesh-label { font-family: var(--mono); font-size: 10px; color: var(--green); letter-spacing: 0.5px; }
+  .status-right { display: flex; align-items: center; gap: 10px; }
+  .speed-pill {
+    background: var(--bg3); border: 1px solid var(--border); border-radius: 20px;
+    padding: 4px 10px; font-family: var(--mono); font-size: 11px; color: var(--text);
+  }
+  .speed-val { font-size: 13px; font-weight: 700; color: var(--green); }
+  .battery { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+
+  /* ETA BANNER */
+  .eta-banner {
+    padding: 10px 20px;
+    background: var(--bg2);
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .eta-left { display: flex; flex-direction: column; }
+  .eta-label { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .eta-value { font-family: var(--sans); font-size: 22px; font-weight: 900; color: var(--text); transition: color 0.4s; }
+  .eta-route { font-family: var(--mono); font-size: 10px; color: var(--green); transition: color 0.4s; }
+  .eta-right { text-align: right; }
+  .dest-label { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 1px; }
+  .dest-name { font-family: var(--sans); font-size: 13px; font-weight: 700; color: var(--text); }
+
+  /* MAP AREA */
+  .map-area { flex: 1; padding: 12px 12px 0; background: var(--bg); }
+  .map-area svg { width: 100%; height: 100%; }
+
+  /* CONTROL PANEL */
+  .control-panel {
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    border-radius: 0 0 44px 44px;
+    padding: 14px 16px 20px;
+  }
+  .panel-label {
+    font-family: var(--mono); font-size: 9px; color: var(--muted);
+    letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .panel-label::before { content: ''; display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .btns { display: flex; flex-direction: column; gap: 8px; }
+  .sim-btn {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 14px;
+    color: var(--text); font-family: var(--mono); font-size: 11px;
+    cursor: pointer; text-align: left; width: 100%;
+    display: flex; align-items: center; gap: 8px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .sim-btn:hover { border-color: var(--orange); background: #1e1500; }
+  .sim-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .sim-btn .btn-icon { font-size: 14px; }
+  .reset-btn {
+    background: transparent; border: 1px solid #333;
+    border-radius: 10px; padding: 8px 14px;
+    color: var(--muted); font-family: var(--mono); font-size: 10px;
+    cursor: pointer; width: 100%; text-align: center;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .reset-btn:hover { border-color: var(--green); color: var(--green); }
+
+  /* LOG */
+  .log-area {
+    background: var(--bg); border-top: 1px solid var(--border);
+    padding: 8px 16px; max-height: 88px; overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .log-area::-webkit-scrollbar { width: 2px; }
+  .log-area::-webkit-scrollbar-thumb { background: var(--border); }
+  .log-entry { font-family: var(--mono); font-size: 9px; color: #555; line-height: 1.6; }
+  .log-entry .ts { color: #334; }
+  .log-entry .ok { color: var(--green); }
+  .log-entry .warn { color: var(--orange); }
+  .log-entry .err { color: var(--red); }
+
+  @keyframes pulse-green { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .pulse { animation: pulse-green 1.5s ease-in-out infinite; }
+</style>
+
+<div style="display:flex;align-items:center;justify-content:center;padding:24px 0;background:transparent">
+<div class="phone-frame" id="phone">
+
+  <!-- HAZARD OVERLAY -->
+  <div class="hazard-overlay" id="hazardOverlay">
+    <div class="hazard-icon">⚠</div>
+    <div class="hazard-title">HAZARD AHEAD<br>REROUTING</div>
+    <div class="hazard-sub" id="hazardMsg">MESH PAYLOAD RECEIVED</div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <div class="status-left">
+      <div class="mesh-icon">
+        <div class="mesh-dot pulse" style="margin-right:3px"></div>
+        <div class="mesh-bar" style="height:8px"></div>
+        <div class="mesh-bar" style="height:12px"></div>
+        <div class="mesh-bar" style="height:16px"></div>
+        <div class="mesh-bar" style="height:10px"></div>
+      </div>
+      <span class="mesh-label">MESH ACTIVE · 4 PEERS</span>
+    </div>
+    <div class="status-right">
+      <div class="speed-pill"><span class="speed-val">45</span> km/h</div>
+      <span class="battery">▮▮▮▯ 78%</span>
+    </div>
+  </div>
+
+  <!-- ETA BANNER -->
+  <div class="eta-banner">
+    <div class="eta-left">
+      <span class="eta-label">ETA</span>
+      <span class="eta-value" id="etaValue">10 min</span>
+      <span class="eta-route" id="etaRoute">▶ ROUTE A — MAIN ARTERIAL</span>
+    </div>
+    <div class="eta-right">
+      <div class="dest-label">DESTINATION</div>
+      <div class="dest-name">Tech Hub Plaza</div>
+    </div>
+  </div>
+
+  <!-- MAP SVG -->
+  <div class="map-area">
+    <svg viewBox="0 0 366 310" xmlns="http://www.w3.org/2000/svg" id="mapSvg">
+      <defs>
+        <filter id="glow-green"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glow-red"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glow-orange"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+
+      <!-- GRID BACKGROUND -->
+      <g opacity="0.06">
+        <line x1="0" y1="0" x2="0" y2="310" stroke="#39ff14" stroke-width="0.5"/>
+        <line x1="61" y1="0" x2="61" y2="310" stroke="#39ff14" stroke-width="0.5"/>
+        <line x1="122" y1="0" x2="122" y2="310" stroke="#39ff14" stroke-width="0.5"/>
+        <line x1="183" y1="0" x2="183" y2="310" stroke="#39ff14" stroke-width="0.5"/>
+        <line x1="244" y1="0" x2="244" y2="310" stroke="#39ff14" stroke-width="0.5"/>
+        <line x1="305" y1="0" x2="305" y2="310" stroke="#39ff14" stroke-width="0.5"/>
+        <line x1="0" y1="0" x2="366" y2="0" stroke="#39ff14" stroke-width="0.5"/>
+        <line x1="0" y1="62" x2="366" y2="62" stroke="#39ff14" stroke-width="0.5"/>
+        <line x1="0" y1="124" x2="366" y2="124" stroke="#39ff14" stroke-width="0.5"/>
+        <line x1="0" y1="186" x2="366" y2="186" stroke="#39ff14" stroke-width="0.5"/>
+        <line x1="0" y1="248" x2="366" y2="248" stroke="#39ff14" stroke-width="0.5"/>
+        <line x1="0" y1="310" x2="366" y2="310" stroke="#39ff14" stroke-width="0.5"/>
+      </g>
+
+      <!-- ROUTE LINES -->
+      <!-- Route A: Current → A junction → Destination (top/direct path) -->
+      <path id="lineA1" d="M 60 240 Q 60 140 183 110" stroke="#39ff14" stroke-width="3.5" fill="none" stroke-linecap="round" filter="url(#glow-green)" opacity="0.9"/>
+      <path id="lineA2" d="M 183 110 Q 280 90 306 80" stroke="#39ff14" stroke-width="3.5" fill="none" stroke-linecap="round" filter="url(#glow-green)" opacity="0.9"/>
+
+      <!-- Route B: Current → B junction → Destination (middle path) -->
+      <path id="lineB1" d="M 60 240 Q 100 200 183 175" stroke="#2a2a2a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <path id="lineB2" d="M 183 175 Q 260 155 306 80" stroke="#2a2a2a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+
+      <!-- Route C: Current → C junction → Destination (long/bottom path) -->
+      <path id="lineC1" d="M 60 240 Q 140 268 183 250" stroke="#1e1e1e" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path id="lineC2" d="M 183 250 Q 310 240 306 80" stroke="#1e1e1e" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+      <!-- HAZARD ICONS (hidden by default) -->
+      <g id="hazardA" display="none">
+        <circle cx="120" cy="175" r="12" fill="#ff2020" opacity="0.9"/>
+        <text x="120" y="180" text-anchor="middle" font-size="11" fill="white" font-weight="bold">!</text>
+      </g>
+      <g id="hazardB" display="none">
+        <circle cx="183" cy="185" r="12" fill="#ff6b00" opacity="0.9"/>
+        <text x="183" y="190" text-anchor="middle" font-size="11" fill="white" font-weight="bold">!</text>
+      </g>
+
+      <!-- NODE: CURRENT LOCATION -->
+      <circle cx="60" cy="240" r="14" fill="#0a0a0a" stroke="#39ff14" stroke-width="2"/>
+      <circle cx="60" cy="240" r="6" fill="#39ff14"/>
+      <circle cx="60" cy="240" r="20" fill="none" stroke="#39ff14" stroke-width="1" opacity="0.3"/>
+      <text x="60" y="268" text-anchor="middle" font-family="'JetBrains Mono'" font-size="8" fill="#39ff14">YOU</text>
+
+      <!-- NODE: ROUTE A JUNCTION -->
+      <circle id="nodeA" cx="183" cy="110" r="10" fill="#0a0a0a" stroke="#39ff14" stroke-width="2"/>
+      <text x="183" y="114" text-anchor="middle" font-family="'JetBrains Mono'" font-size="7" fill="#39ff14" font-weight="bold">A</text>
+      <text x="183" y="100" text-anchor="middle" font-family="'JetBrains Mono'" font-size="7" fill="#666">MAIN</text>
+
+      <!-- NODE: ROUTE B JUNCTION -->
+      <circle id="nodeB" cx="183" cy="175" r="10" fill="#0a0a0a" stroke="#2a2a2a" stroke-width="2"/>
+      <text x="183" y="179" text-anchor="middle" font-family="'JetBrains Mono'" font-size="7" fill="#555" font-weight="bold">B</text>
+      <text x="175" y="195" text-anchor="middle" font-family="'JetBrains Mono'" font-size="7" fill="#444">SIDE</text>
+
+      <!-- NODE: ROUTE C JUNCTION -->
+      <circle id="nodeC" cx="183" cy="250" r="9" fill="#0a0a0a" stroke="#1e1e1e" stroke-width="1.5"/>
+      <text x="183" y="254" text-anchor="middle" font-family="'JetBrains Mono'" font-size="7" fill="#444" font-weight="bold">C</text>
+      <text x="183" y="270" text-anchor="middle" font-family="'JetBrains Mono'" font-size="7" fill="#333">ALLEY</text>
+
+      <!-- NODE: DESTINATION -->
+      <polygon id="nodeDest" points="306,65 320,90 292,90" fill="#0a0a0a" stroke="#39ff14" stroke-width="2"/>
+      <circle cx="306" cy="80" r="4" fill="#39ff14"/>
+      <text x="306" y="102" text-anchor="middle" font-family="'JetBrains Mono'" font-size="7" fill="#39ff14">DEST</text>
+
+      <!-- ROUTE LABELS -->
+      <text id="labelA" x="95" y="168" font-family="'JetBrains Mono'" font-size="8" fill="#39ff14" opacity="0.8">10 min</text>
+      <text id="labelB" x="210" y="172" font-family="'JetBrains Mono'" font-size="8" fill="#333">14 min</text>
+      <text id="labelC" x="210" y="255" font-family="'JetBrains Mono'" font-size="8" fill="#222">18 min</text>
+    </svg>
+  </div>
+
+  <!-- LOG AREA -->
+  <div class="log-area" id="logArea">
+    <div class="log-entry"><span class="ts">[00:00:01] </span><span class="ok">INIT</span> mesh_node_id=0xA3F2 peers=4 sync=OK</div>
+    <div class="log-entry"><span class="ts">[00:00:02] </span><span class="ok">ROUTE</span> selected=A eta=10min latency=12ms</div>
+    <div class="log-entry"><span class="ts">[00:00:03] </span><span class="ok">PKT</span> rx from 0x9B11 — road_conditions: clear</div>
+  </div>
+
+  <!-- CONTROL PANEL -->
+  <div class="control-panel">
+    <div class="panel-label">MESH SIMULATION CONSOLE</div>
+    <div class="btns">
+      <button class="sim-btn" id="btnPothole" onclick="simulateHazard('A')">
+        <span class="btn-icon">⚠</span>
+        Simulate Mesh Payload: Pothole on Route A
+      </button>
+      <button class="sim-btn" id="btnOil" onclick="simulateHazard('B')">
+        <span class="btn-icon">🛢</span>
+        Simulate Mesh Payload: Oil Spill on Route B
+      </button>
+      <button class="reset-btn" onclick="resetRoutes()">↺ Reset Route</button>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+const state = {
+  blocked: [],
+  active: 'A',
+  times: { A: 10, B: 14, C: 18 }
+};
+let logTime = 4;
+
+function ts() {
+  const s = String(logTime).padStart(2,'0');
+  logTime++;
+  return `[00:00:${s}]`;
+}
+
+function addLog(msg, cls='') {
+  const area = document.getElementById('logArea');
+  const div = document.createElement('div');
+  div.className = 'log-entry';
+  const parts = msg.split('|');
+  div.innerHTML = `<span class="ts">${ts()} </span><span class="${cls}">${parts[0]}</span>${parts[1]||''}`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function getBestRoute() {
+  const order = ['A','B','C'];
+  for (const r of order) {
+    if (!state.blocked.includes(r)) return r;
+  }
+  return null;
+}
+
+function updateMap(activeRoute, hazards) {
+  const routes = ['A','B','C'];
+  const colors = { active: '#39ff14', hazard: '#ff2020', blocked: '#ff6b00', inactive: '#2a2a2a', dark: '#1e1e1e' };
+  
+  routes.forEach(r => {
+    const isActive = r === activeRoute;
+    const isHazard = hazards.includes(r) && r === 'A';
+    const isOil = hazards.includes(r) && r === 'B';
+    const isBlocked = hazards.includes(r);
+    
+    let color = r === 'A' ? '#1e1e1e' : r === 'B' ? '#1e1e1e' : '#141414';
+    let width = r === 'A' ? '2' : '1.5';
+    let filter = '';
+    
+    if (isActive) { color = '#39ff14'; width = '3.5'; filter = 'url(#glow-green)'; }
+    else if (isHazard) { color = '#ff2020'; width = '3'; filter = 'url(#glow-red)'; }
+    else if (isOil) { color = '#ff6b00'; width = '3'; filter = 'url(#glow-orange)'; }
+    
+    const l1 = document.getElementById('line'+r+'1');
+    const l2 = document.getElementById('line'+r+'2');
+    if(l1){ l1.setAttribute('stroke', color); l1.setAttribute('stroke-width', width); l1.setAttribute('filter', filter); l1.setAttribute('opacity', isActive?'0.9':'0.7'); }
+    if(l2){ l2.setAttribute('stroke', color); l2.setAttribute('stroke-width', width); l2.setAttribute('filter', filter); l2.setAttribute('opacity', isActive?'0.9':'0.7'); }
+
+    const node = document.getElementById('node'+r);
+    if(node){
+      node.setAttribute('stroke', isActive ? '#39ff14' : isBlocked ? (isHazard?'#ff2020':'#ff6b00') : '#2a2a2a');
+      node.setAttribute('stroke-width', isActive || isBlocked ? '2.5' : '1.5');
+      node.nextElementSibling.setAttribute('fill', isActive ? '#39ff14' : isBlocked ? (isHazard?'#ff2020':'#ff6b00') : '#555');
+    }
+
+    const label = document.getElementById('label'+r);
+    if(label){
+      label.setAttribute('fill', isActive ? '#39ff14' : isHazard ? '#ff2020' : isOil ? '#ff6b00' : '#333');
+    }
+  });
+
+  document.getElementById('hazardA').setAttribute('display', hazards.includes('A') ? 'block' : 'none');
+  document.getElementById('hazardB').setAttribute('display', hazards.includes('B') ? 'block' : 'none');
+
+  const dest = document.getElementById('nodeDest');
+  if(dest){ dest.setAttribute('stroke', activeRoute ? '#39ff14' : '#555'); }
+}
+
+function updateETA(route) {
+  const etaEl = document.getElementById('etaValue');
+  const routeEl = document.getElementById('etaRoute');
+  if (!route) {
+    etaEl.textContent = '— min';
+    routeEl.textContent = '⛔ NO CLEAR ROUTE';
+    routeEl.style.color = '#ff2020';
+    return;
+  }
+  const names = { A: 'MAIN ARTERIAL', B: 'SIDE STREET', C: 'ALLEY' };
+  etaEl.textContent = state.times[route] + ' min';
+  routeEl.textContent = '▶ ROUTE ' + route + ' — ' + names[route];
+  routeEl.style.color = '#39ff14';
+}
+
+function showHazardOverlay(msg) {
+  const ov = document.getElementById('hazardOverlay');
+  document.getElementById('hazardMsg').textContent = msg;
+  ov.classList.add('active');
+  setTimeout(() => ov.classList.remove('active'), 1500);
+}
+
+function simulateHazard(route) {
+  if (state.blocked.includes(route)) return;
+
+  const payload = { type: 'hazard', location: 'Route ' + route, severity: 'HIGH', peer: '0x' + Math.floor(Math.random()*65535).toString(16).toUpperCase().padStart(4,'0') };
+  const hazardNames = { A: 'POTHOLE CLUSTER', B: 'OIL SPILL' };
+  
+  addLog(`PKT|  rx from ${payload.peer} — type=hazard loc=Route_${route} sev=HIGH`, 'warn');
+  addLog(`PARSE|  payload=${JSON.stringify(payload)}`, '');
+  
+  state.blocked.push(route);
+  
+  document.getElementById('btnPothole').disabled = state.blocked.includes('A');
+  document.getElementById('btnOil').disabled = state.blocked.includes('B');
+  
+  const newRoute = getBestRoute();
+  const hazardMsg = `${hazardNames[route]} DETECTED · SWITCHING TO ROUTE ${newRoute||'NONE'}`;
+  
+  showHazardOverlay(hazardMsg);
+  
+  setTimeout(() => {
+    state.active = newRoute;
+    updateMap(newRoute, state.blocked);
+    updateETA(newRoute);
+    addLog(`REROUTE|  Route_${route} blocked → new_route=Route_${newRoute||'NONE'} eta=${newRoute?state.times[newRoute]+'min':'N/A'}`, newRoute?'ok':'err');
+    addLog(`BROADCAST|  hazard_alert relayed to 4 mesh peers`, 'ok');
+  }, 300);
+}
+
+function resetRoutes() {
+  state.blocked = [];
+  state.active = 'A';
+  document.getElementById('btnPothole').disabled = false;
+  document.getElementById('btnOil').disabled = false;
+  updateMap('A', []);
+  updateETA('A');
+  addLog('RESET|  all routes cleared, mesh re-synced', 'ok');
+  addLog(`PKT|  rx from 0x${Math.floor(Math.random()*65535).toString(16).toUpperCase()} — road_conditions: clear`, 'ok');
+}
+
+updateMap('A', []);
+</script>
